@@ -113,7 +113,7 @@ The full gate, which is the same script CI runs:
 ./scripts/gate.sh
 ```
 
-It syncs the locked dev environment, then black, ruff, mypy, pytest, and
+It syncs the locked dev environment, then black, ruff, ty, pytest, and
 shellcheck, with `TZ=UTC` and `LC_ALL=C.UTF-8` so a local run and a CI run
 answer the same questions.
 
