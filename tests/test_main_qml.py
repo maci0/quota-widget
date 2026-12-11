@@ -360,7 +360,10 @@ class MainQmlProviderRosterTest(unittest.TestCase):
             and node.target.id == "providers"
         )
         assert isinstance(table, ast.Dict)
-        emitted = [key.value for key in table.keys if isinstance(key, ast.Constant)]
+        emitted: list[str] = []
+        for key in table.keys:
+            assert isinstance(key, ast.Constant) and isinstance(key.value, str)
+            emitted.append(key.value)
         self.assertEqual(sorted(emitted), sorted([*self.roster, "opencode_go"]))
 
 
