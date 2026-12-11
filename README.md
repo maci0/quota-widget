@@ -1,4 +1,9 @@
-# AI Quota
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="AI Quota" width="350">
+  </picture>
+</h1>
 
 KDE Plasma 6 desktop and panel widget for live Claude, Cursor, Codex, and Grok usage quotas.
 
@@ -12,9 +17,11 @@ Four vendor dashboards. Numbers match the same endpoints the CLIs and websites a
 
 **Codex** (chatgpt.com/codex/settings/usage): plan, session and weekly windows, credit balance and limit resets when present.
 
-**Grok**: weekly % (the CLI "Weekly limit left" line), monthly $ used / remaining, reset time. One bar when the API returns one period.
+**Grok**: weekly % and reset time. xAI OIDC logins also show monthly $ used / remaining and capped additional usage from the billing proxy. Grok Build `cursor::session` logins use `grok usage --json` (weekly % plus limited pay-as-you-go when reported).
 
-The fetcher also supplies **OpenCode Go** session, weekly and monthly percentages and reset times to the Quickshell widget in `../dotfiles/quickshell/Quota.qml`. It reads the plain API key from `~/.secrets/opencode-go`, with surrounding whitespace removed. The client does not need to be logged in or running. The Plasma UI still displays the four providers above.
+The fetcher also supplies **OpenCode Go** session, weekly and monthly percentages and reset times to the Quickshell widget in `../dotfiles/quickshell/Quota.qml`. It reads the plain API key from `~/.secrets/opencode-go`, with surrounding whitespace removed. The client does not need to be logged in or running. **Xiaomi MiMo** supplies Token Plan credit usage, plan name and period end from its console API. Save the console Cookie header in `~/.secrets/xiaomi-mimo-cookie`, readable only by your user. It must contain `userId` and `api-platform_serviceToken`; inference keys from `xiaomi-mimo` and `xiaomi-mimo-tokenplan` cannot query these endpoints. An expired session requires a fresh cookie. **Antigravity** supplies the grouped weekly and five-hour buckets `agy usage` shows (Gemini, Claude and GPT, Gemini 4 Argon), as percent used. The CLI must be on `PATH` and signed in. The token file `~/.gemini/antigravity-cli/antigravity-oauth-token` is read only, and only to scope the cache to that account. The Plasma UI still displays the four providers above.
+
+Claude labels include Max and Ultra. Legacy `max_20x` credentials display Ultra. The session meter is omitted when usage reports no session or marks it inactive; an active five-hour window remains visible, including on unverified accounts. Legacy Fable weekly usage is also displayed. See the [Ultra plan documentation](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan).
 
 ## Requirements
 
@@ -62,7 +69,7 @@ systemctl --user restart plasma-plasmashell.service
 | Claude | `GET https://api.anthropic.com/api/oauth/usage` | Claude Code OAuth |
 | Cursor | `GET https://cursor.com/api/usage-summary` | Cursor IDE or cursor-agent session |
 | Codex | `GET https://chatgpt.com/backend-api/wham/usage` | Codex ChatGPT OAuth |
-| Grok | `GET https://cli-chat-proxy.grok.com/v1/billing` | Grok OIDC |
+| Grok | `GET https://cli-chat-proxy.grok.com/v1/billing` (xAI OIDC), or `grok usage --json` (Build session) | Grok OIDC / Grok Build CLI |
 
 Tokens leave the machine only for those HTTPS calls, and for the OAuth token endpoints used to refresh them: `https://platform.claude.com/v1/oauth/token` (with `https://console.anthropic.com/v1/oauth/token` as fallback), `https://auth.openai.com/oauth/token`, and the token endpoint Grok's `https://auth.x.ai/.well-known/openid-configuration` document names. Grok, Codex, and Claude OAuth tokens are refreshed in place when near expiry. Each of those three rotates the refresh token it hands out (Cursor has no refresh path, only a session token), so refreshes run under an advisory lock in `~/.cache/quota-widget` and re-read the credential file once they hold it: a second poll (a second widget instance, a manual run, the install smoke test) reuses the token the first run already wrote instead of rotating it a second time and invalidating it.
 
@@ -164,7 +171,11 @@ reason on stderr; no provider runs with a half-applied config.
 | `QUOTA_WIDGET_CURSOR_STATE_DB` | `$XDG_CONFIG_HOME/Cursor/User/globalStorage/state.vscdb` |
 | `QUOTA_WIDGET_CODEX_AUTH` | `$HOME/.codex/auth.json` |
 | `QUOTA_WIDGET_GROK_AUTH` | `$HOME/.grok/auth.json` |
+| `QUOTA_WIDGET_GROK_BIN` | `grok` on `PATH` |
 | `QUOTA_WIDGET_OPENCODE_AUTH` | `$HOME/.secrets/opencode-go` (plain API key) |
+| `QUOTA_WIDGET_XIAOMI_COOKIE` | `$HOME/.secrets/xiaomi-mimo-cookie` (console Cookie header) |
+| `QUOTA_WIDGET_ANTIGRAVITY_AUTH` | `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (read only) |
+| `QUOTA_WIDGET_ANTIGRAVITY_BIN` | `agy` on `PATH` |
 | `QUOTA_WIDGET_CACHE` | `$XDG_CACHE_HOME/quota-widget` |
 | `QUOTA_WIDGET_CACHE_MAX_AGE_S` | `86400` (0 < value <= 86400, whole seconds) |
 | `QUOTA_WIDGET_ACCOUNT_SALT` | unset (64 hex characters; tests and smoke runs only) |
@@ -241,9 +252,15 @@ The widget backs nothing up itself, and there is no restore procedure to run: no
 
 ## Data and privacy
 
-The widget is local-only. It has no telemetry, no analytics, no crash reporting, and no network calls other than the usage endpoints, the OAuth token refreshes, and Grok's OIDC discovery document, all named in the fetching section above. It never sends a request to a server it does not already name there.
+The widget is local-only. It has no telemetry, no analytics, no crash reporting, and no network calls other than the usage endpoints, the OAuth token refreshes, and Grok's OIDC discovery document, all named in the fetching section above. Grok Build `cursor::session` readings come from a local `grok usage --json` child instead of the billing proxy; that child talks to Grok's agent-host with the CLI's own login. It never sends a request to a server it does not already name there.
 
 Go usage comes from `GET https://opencode.ai/zen/go/v1/usage` with the saved API key as a Bearer token. The key file is read only. Its cache is scoped to a keyed digest of that key because the endpoint returns no account identifier; rotating the key invalidates the cached reading. The key itself is never included in the payload or cache. See the [endpoint source](https://github.com/anomalyco/opencode/blob/dev/packages/console/app/src/routes/zen/go/v1/usage.ts).
+
+Xiaomi usage comes from `GET https://platform.xiaomimimo.com/api/v1/tokenPlan/usage` and `/api/v1/tokenPlan/detail`, authenticated with the saved console cookies. The cookie file is read only. Only `userId`, `api-platform_serviceToken` and optional `api-platform_ph` are sent, only to that origin; credentials are absent from emitted JSON and cache entries. The cache is scoped to a keyed digest of `userId`. `month_total_token.used / limit` supplies the percentage, and `currentPeriodEnd` supplies the reset, requested in UTC. Missing or invalid usage remains unavailable. See the [reference client source](https://github.com/steipete/CodexBar/blob/main/Sources/CodexBarCore/Providers/MiMo/MiMoUsageFetcher.swift).
+
+Grok Build usage comes from `grok usage --json` when `~/.grok/auth.json` holds a Cursor-issued session. The fetcher does not send that session to the billing proxy. The child is started with a fixed argument list and stderr discarded. Weekly percent and limited pay-as-you-go cents become periods. The auth file still scopes the cache through the session token's `sub`. A missing binary is reported as `no-cli`. xAI OIDC entries keep the billing proxy and in-place refresh.
+
+Antigravity usage comes from `agy usage --json`. The fetcher does not exchange the OAuth refresh token: the client secret that can do that stays in the `agy` binary. The child is started with `AGY_CLI_DISABLE_AUTO_UPDATE=true`, a fixed argument list, and stderr discarded. `remaining_fraction` is stored as percent used. The token file is read only. Its `sub` claim, or the refresh token when the id token is absent, is hashed into the cache scope. Neither value is emitted. Keyring-backed logins work without the token file and skip account-scoped caching. A missing binary is reported as `no-cli`.
 
 What the fetcher reads from your account is what a usage bar needs: plan name, period percentages, reset times, and credit balances. Account identifiers (the WorkOS user id in the Cursor session, the ChatGPT account id header) are used to authorize a request. The raw value is never written to the cache, the emitted JSON, or any log; the cache stores a 16-character digest of it taken under a per-installation key kept beside the cache entries, which is what scopes an entry to one account, and that digest (never the value) travels in each provider payload as `account` so the panel scopes the reading it keeps through a failed poll the same way. A poll whose account digest differs from the one a card is holding drops it instead of showing another account's numbers. The card shows a status such as `http-429` and nothing more. Two codes are the fetcher's own rather than a vendor's answer, and are named so the panel does not read them as a verdict about your account: `net` is a request that never got a response, and `refused` is a request the fetcher declined to send, because a redirect would have carried your credential to another host. Both hold the card you have, since nothing about the account or the vendor changed; a newer widget is what clears a `refused`, because the refusal is the fetcher's own and repeats. A third, `bad-body`, is a provider that answered with a body the fetcher could not read (over the 4 MiB cap, empty, or not JSON): the vendor did answer, so passing its own `200` on would report a reading that was never measured, and it carries `transient` like a `5xx` or a dropped connection, which the next poll usually clears. Every `http-<code>` is a status the vendor returned. Every failed provider also carries `transient`, the fetcher's own classification of whether a cached reading beats reporting the failure, which is what the panel acts on when it decides to hold a card; the cause behind a failed call goes to stderr, which is the journal under Plasma, and that line carries the URL and the error, never a response body: the body of a failed HTTP response is drained and discarded rather than captured. A token refresh that fails is named there too, since the card shows the same "no token" for a throttled exchange and for a revoked one. Every warning the fetcher prints spells a path under your home directory as `~`, so the account name in it does not outlive the poll in the journal or on the card. A provider that crashes instead of returning writes its exception text and a traceback to the same stream, the traceback through the same redaction: every frame of it names a file under the checkout, which sits under your home directory. That text is built from whatever the vendor sent, so the journal is still not a place to paste a value you care about. `QUOTA_WIDGET_NOW_MS` pins the fetcher's clock, and is for tests and one-off runs only; leave it unset in a normal session. `install.sh` writes one run's output to `.scratch/smoke.json` and the failure detail to `.scratch/smoke.err` in the checkout, both gitignored.
 

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" width="420" height="112" role="img" aria-label="quota-widget">
+  <title>quota-widget</title>
+  <g transform="translate(4 4) scale(0.40625)">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#182133"/>
+      <stop offset="100%" stop-color="#0c111c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.38"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#tile)"/>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#glow)"/>
+  <rect x="15.5" y="15.5" width="225" height="225" rx="52.5" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+  <!-- 4-vendor circular quota arcs -->
+  <g fill="none" stroke-width="18" stroke-linecap="round">
+    <path d="M128 54 A74 74 0 0 1 198 106" stroke="#f59e0b"/>
+    <path d="M198 150 A74 74 0 0 1 148 200" stroke="#10b981"/>
+    <path d="M108 200 A74 74 0 0 1 58 150" stroke="#38bdf8"/>
+    <path d="M58 106 A74 74 0 0 1 108 56" stroke="#a855f7"/>
+  </g>
+  <!-- Center needle gauge -->
+  <circle cx="128" cy="128" r="24" fill="#1e293b" stroke="#94a3b8" stroke-width="5"/>
+  <line x1="128" y1="128" x2="162" y2="96" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="9" fill="#38bdf8"/>
+
+  </g>
+  <text x="128" y="75" font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif" font-size="56" letter-spacing="-1"><tspan font-weight="750" fill="#38bdf8">AI</tspan><tspan dx="12" font-weight="750" fill="#f1f5f9">Quota</tspan></text>
+</svg>
