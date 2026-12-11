@@ -23,7 +23,7 @@ import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -73,7 +73,7 @@ def point_config(case: unittest.TestCase, field: str, path: Path) -> None:
 
 
 @contextlib.contextmanager
-def config_env(**env: str) -> Iterator[None]:
+def config_env(**env: str) -> Generator[None]:
     """Apply environment overrides for one test, then restore the config."""
     saved = {key: os.environ.get(key) for key in env}
     os.environ.update(env)
@@ -1399,7 +1399,7 @@ class IsoToMsTest(unittest.TestCase):
 
 
 @contextlib.contextmanager
-def _local_tz(zone: str) -> Iterator[None]:
+def _local_tz(zone: str) -> Generator[None]:
     """Run a block with the process in `zone`, the way a user's shell is."""
     previous = os.environ.get("TZ")
     os.environ["TZ"] = zone
@@ -2193,12 +2193,11 @@ class AccountKeyTest(unittest.TestCase):
                 fetch_quota._atomic_write_json(key, {"salt": installed.hex()})
             return value
 
-        with config_env(QUOTA_WIDGET_CACHE=str(cache)):
-            fetch_quota._salt_on_disk = blocked
-            try:
-                chosen = fetch_quota._load_or_create_salt()
-            finally:
-                fetch_quota._salt_on_disk = real
+        with (
+            config_env(QUOTA_WIDGET_CACHE=str(cache)),
+            patch.object(fetch_quota, "_salt_on_disk", blocked),
+        ):
+            chosen = fetch_quota._load_or_create_salt()
         self.assertEqual(chosen, installed)
         self.assertEqual(real(key), installed)
 
@@ -2226,16 +2225,15 @@ class AccountKeyTest(unittest.TestCase):
         def load() -> None:
             keys.append(fetch_quota._load_or_create_salt())
 
-        with config_env(QUOTA_WIDGET_CACHE=str(cache)):
-            fetch_quota._salt_on_disk = blocked
-            try:
-                threads = [threading.Thread(target=load) for _ in range(2)]
-                for thread in threads:
-                    thread.start()
-                for thread in threads:
-                    thread.join(timeout=30)
-            finally:
-                fetch_quota._salt_on_disk = real
+        with (
+            config_env(QUOTA_WIDGET_CACHE=str(cache)),
+            patch.object(fetch_quota, "_salt_on_disk", blocked),
+        ):
+            threads = [threading.Thread(target=load) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=30)
             on_disk = real(cache / fetch_quota.ACCOUNT_SALT_NAME)
         self.assertEqual(len(keys), 2)
         self.assertEqual(keys[0], on_disk)
@@ -3327,9 +3325,9 @@ class Utf8StateFileTest(unittest.TestCase):
         )
 
         def rotate(store: dict[str, object]) -> tuple[str, object]:
-            # dict() picks its overload from a homogeneous value type, and this
-            # store is mixed JSON, so the copy is the deliberate cast.
-            oauth = dict(store["claudeAiOauth"])  # type: ignore[call-overload]
+            stored = store["claudeAiOauth"]
+            assert isinstance(stored, dict)
+            oauth = dict(stored)
             oauth["accessToken"] = "new"
             store["claudeAiOauth"] = oauth
             return "claudeAiOauth", oauth
@@ -4843,7 +4841,7 @@ class StateInventoryTest(unittest.TestCase):
         self.section = readme[start:end]
 
     @contextlib.contextmanager
-    def documented_config(self) -> Iterator[fetch_quota.Config]:
+    def documented_config(self) -> Generator[fetch_quota.Config]:
         saved = {name: os.environ.pop(name, None) for name in self.DOCUMENTED_DEFAULTS}
         fetch_quota.load_config()
         try:

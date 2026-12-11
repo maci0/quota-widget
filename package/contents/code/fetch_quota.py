@@ -54,7 +54,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.message import Message
@@ -1023,7 +1023,7 @@ def plan_label(subscription: str | None, tier: str | None) -> str:
     return "Claude"
 
 
-def parse_retry_after(value: str | None) -> float | None:
+def parse_retry_after(value: object) -> float | None:
     """Seconds to wait from a Retry-After header (delta-seconds or HTTP-date).
 
     A header is the vendor's to shape, so anything that is not a plain
@@ -1468,7 +1468,7 @@ def _flock_wait(fd: int, wait_s: float, poll_s: float) -> bool:
 
 
 @contextlib.contextmanager
-def _flock_file(path: Path, wait_s: float, poll_s: float) -> Iterator[bool]:
+def _flock_file(path: Path, wait_s: float, poll_s: float) -> Generator[bool]:
     """Hold an exclusive flock on path for the body, yielding whether it is held.
 
     flock is per open file description, so two threads in one process contend
@@ -1497,7 +1497,7 @@ def _flock_file(path: Path, wait_s: float, poll_s: float) -> Iterator[bool]:
 
 
 @contextlib.contextmanager
-def _refresh_lock() -> Iterator[None]:
+def _refresh_lock() -> Generator[None]:
     """Serialize OAuth refreshes between concurrent runs of the fetcher.
 
     Every widget instance, the install smoke run, and any manual invocation
@@ -1520,7 +1520,7 @@ def _refresh_lock() -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def _entry_lock(entry: Path) -> Iterator[None]:
+def _entry_lock(entry: Path) -> Generator[None]:
     """Serialize the read-check-write on one provider cache entry.
 
     The entry only ever moves forward, but that is a comparison and a write
@@ -1943,7 +1943,7 @@ def fetch_claude() -> JsonDict:
     exponent = _finite_number(spend_used.get("exponent"))
     if (
         exponent is None
-        or not exponent.is_integer()
+        or not float(exponent).is_integer()
         or not MIN_SPEND_EXPONENT <= exponent <= MAX_SPEND_EXPONENT
     ):
         exponent = float(DEFAULT_SPEND_EXPONENT)

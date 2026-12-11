@@ -219,8 +219,7 @@ and a CI run answer the same questions.
 except, builtin shadowing, bandit, comprehensions, datetime, type-checking
 imports, raise correctness, return statements, pathlib, pylint convention and
 errors, plus `PLR1714` and `PLW1510` named on their own) alongside the style
-ones, and every gate step is blocking in CI. `mypy` is strict over the
-fetcher, `tests/`, and `scripts/`, with `warn_unreachable` on. A
+ones, and every gate step is blocking in CI. `ty check` covers the fetcher, `tests/`, and `scripts/`. A
 `noqa` carries its rule and a reason (`PGH` fails a bare one); the per-file
 ignores in `pyproject.toml` are scoped to `tests/` and say why.
 

@@ -19,6 +19,6 @@ cd "$ROOT"
 uv sync --extra dev --locked
 uv run black --check .
 uv run ruff check .
-uv run mypy
+uv run --locked ty check
 uv run pytest
 shellcheck install.sh scripts/gate.sh

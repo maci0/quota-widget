@@ -43,7 +43,7 @@ from unittest.mock import patch
 import fetch_quota
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 JsonDict = dict[str, Any]
 
@@ -264,7 +264,7 @@ def _assert_serializable(case: unittest.TestCase, obj: Any) -> None:
 
 
 @contextlib.contextmanager
-def _cache_dir(path: Path) -> Iterator[None]:
+def _cache_dir(path: Path) -> Generator[None]:
     """Point the fetcher's cache at `path` for the duration of a test."""
     saved = os.environ.get("QUOTA_WIDGET_CACHE")
     os.environ["QUOTA_WIDGET_CACHE"] = str(path)
@@ -987,7 +987,7 @@ class RetryAfterFuzz(unittest.TestCase):
         self.assertIsNone(fetch_quota.parse_retry_after("not a date"))
         # A header the parser hands back as something other than text is not
         # a wait; it must not reach the strip() below it.
-        self.assertIsNone(fetch_quota.parse_retry_after({"Retry-After": 5}))  # type: ignore[arg-type]
+        self.assertIsNone(fetch_quota.parse_retry_after({"Retry-After": 5}))
 
 
 class ProviderCacheRoundTripFuzz(unittest.TestCase):
