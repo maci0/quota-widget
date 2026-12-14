@@ -11,7 +11,7 @@ Do not commit to `main`.
 
 ## Setup and gate
 
-Two tools come from the system, not from `pyproject.toml`: `uv` 0.12.13 or newer
+Two tools come from the system, not from `pyproject.toml`: `uv` 0.13.15 or newer
 (CI pins `setup-uv` to that release, and `[tool.uv] required-version` in
 `pyproject.toml` makes an older one fail on the first command) and `shellcheck`,
 which the last step of the gate needs. Everything else installs into `.venv`

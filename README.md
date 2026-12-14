@@ -95,7 +95,7 @@ stdout.
 
 ## Development
 
-Requires [`uv`](https://docs.astral.sh/uv/) 0.12.13 or newer (enforced by
+Requires [`uv`](https://docs.astral.sh/uv/) 0.13.15 or newer (enforced by
 `[tool.uv] required-version` in `pyproject.toml`, so an older one stops at the
 first command with a version message), Python 3.11+ (`uv` installs it), and
 [`shellcheck`](https://www.shellcheck.net/) for the `install.sh` leg of the gate.
