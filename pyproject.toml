@@ -100,7 +100,7 @@ pythonpath = ["package/contents/code", "scripts", "tests"]
 # parse error or a silently different resolution. Failing on the first uv
 # command in a clean clone names the actual problem instead.
 [tool.uv]
-required-version = ">=0.13.15"
+required-version = ">=0.14.0"
 
 [tool.ty.environment]
 python-version = "3.11"

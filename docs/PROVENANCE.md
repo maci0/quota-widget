@@ -48,3 +48,15 @@ the changelog and Git history.
   installers, corrupt-file repair, private modes, and unavailable locks.
   `StateInventoryTest` checks the documented lock path. Run the full release
   gate on Python 3.11 and 3.12 before publishing the patch.
+
+## 2026-12-24: uv 0.14.0
+
+- Decision: the owner asked to move every repository that uses uv to the latest
+  release.
+- Change: `[tool.uv] required-version` is `>=0.14.0` (was `>=0.13.15`), CI
+  installs 0.14.0, and `README.md` and `CONTRIBUTING.md` name it. `uv.lock` is
+  unchanged.
+- Verification: `uv lock --check` passes. `./scripts/gate.sh` on uv 0.14.0 gives
+  the same result as on 0.13.15: black, ruff, ty and ShellCheck pass, 433 tests
+  pass, and `test_readme_lists_every_knob_and_no_others` fails, because the
+  README lists four variables that `KNOWN_ENV` lacks.

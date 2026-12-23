@@ -18,7 +18,7 @@ reconstruction of the release history, not a record written at the time.
 
 ### Changed
 
-- Development checks use uv 0.13.15 or newer (`[tool.uv] required-version` and
+- Development checks use uv 0.14.0 or newer (`[tool.uv] required-version` and
   the CI pin), Ruff 0.17.7, and ty 1.4.0.
 
 ## [1.4.1] - 2026-10-21
